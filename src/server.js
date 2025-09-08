@@ -4,8 +4,7 @@ require('dotenv').config();
 
 const app = express();
 const PORT = 3000;
-const slack = new WebCli  -d '{
-    "nv.SLACK_BOT_TOKEN);
+const slack = new WebClient(process.env.SLACK_BOT_TOKEN);
 
 // Basic middleware
 app.use(express.json());
@@ -22,60 +21,21 @@ app.get('/test', (req, res) => {
 
 // Recruitee webhook endpoint
 app.post('/webhook/recruitee', async (req, res) => {
-  console.log('📨 Received webhook from Recruitee:', req.body);
-  
+  console.log('📨 Received webhook from Recruitee:', JSON.stringify(req.body, null, 2));
+
   try {
-    const { event, data } = req.body;
-    
-    // Process different events
-    if (event === 'candidate_assigned' || event === 'move_on_pipeline') {
-      console.log('📝 Processing candidate event:', event);
-      
-      const { candidate, job } = data;
-      
-      // Create message based on event type
-      let message = '';
-      if (event === 'candidate_assigned') {
-        message = `🎯 New candidate ${candidate.first_name} ${candidate.last_name} assigned to ${job.title} position.`;
-      } else if (event === 'move_on_pipeline') {
-        message = `📈 Candidate ${candidate.first_name} ${candidate.last_name} moved in ${job.title} pipeline.`;
-      }
-      
-      // Send Slack message
+    if (req.body.test === true) {
+      console.log('🧪 Test webhook received from Recruitee');
+
       await slack.chat.postMessage({
         channel: process.env.SLACK_DEFAULT_CHANNEL,
-        text: message,
-        blocks: [
-          {
-            type: 'section',
-            text: {
-              type: 'mrkdwn',
-              text: message
-            }
-          },
-          {
-            type: 'section',
-            fields: [
-              {
-                type: 'mrkdwn',
-                text: `*Candidate:*\n${candidate.first_name} ${candidate.last_name}`
-              },
-              {
-                type: 'mrkdwn',
-                text: `*Job:*\n${job.title}`
-              },
-              {
-                type: 'mrkdwn',
-                text: `*Event:*\n${event}`
-              }
-            ]
-          }
-        ]
+        text: `🧪 Recruitee webhook test successful! Your automation is working.`
       });
-      
-      console.log('✅ Slack message sent successfully!');
+
+      console.log('✅ Test Slack message sent!');
+      return res.json({ success: true, message: 'Test webhook processed!' });
     }
-    
+
     res.json({ success: true, message: 'Webhook processed!' });
   } catch (error) {
     console.error('❌ Error processing webhook:', error);
@@ -85,31 +45,13 @@ app.post('/webhook/recruitee', async (req, res) => {
 
 // Test webhook endpoint
 app.post('/webhook/test', async (req, res) => {
-  const testData = {
-    event: 'candidate_assigned',
-    data: {
-      candidate: {
-        id: 12345,
-        first_name: 'John',
-        last_name: 'Doe',
-        email: 'john.doe@example.com'
-      },
-      job: {
-        id: 67890,
-        title: 'Senior Frontend Engineer',
-        url: 'https://yourcompany.recruitee.com/o/senior-frontend-engineer'
-      }
-    }
-  };
-  
-  console.log('🧪 Test webhook triggered:', testData);
-  
+  console.log('🧪 Test webhook triggered');
   try {
+    // Send test Slack message
     await slack.chat.postMessage({
       channel: process.env.SLACK_DEFAULT_CHANNEL,
-      text: `🧪 Test message: Candidate ${testData.data.candidate.first_name} ${testData.data.candidate.last_name} assigned to ${testData.data.job.title}!`
+      text: `🧪 Test message from Recruitee-Slack automation!`
     });
-    
     console.log('✅ Test Slack message sent!');
     res.json({ success: true, message: 'Test webhook processed and Slack message sent!' });
   } catch (error) {
@@ -120,8 +62,8 @@ app.post('/webhook/test', async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`✅ Health check: http://localhost:3000/health`);
-  console.log(`🧪 Test endpoint: http://localhost:3000/test`);
-  console.log(`�� Recruitee webhook: http://localhost:3000/webhook/recruitee`);
-  console.log(`�� Test webhook: http://localhost:3000/webhook/test`);
+  console.log(`✅ Health check: http://localhost:${PORT}/health`);
+  console.log(`🧪 Test endpoint: http://localhost:${PORT}/test`);
+  console.log(` Recruitee webhook: http://localhost:${PORT}/webhook/recruitee`);
+  console.log(` Test webhook: http://localhost:${PORT}/webhook/test`);
 });
